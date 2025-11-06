@@ -1,0 +1,100 @@
+import React, { useState, useEffect } from "react";
+import { io } from "socket.io-client";
+
+const socket = io("http://localhost:5000");
+
+function App() {
+  const [name, setName] = useState("");
+  const [message, setMessage] = useState("");
+  const [messages, setMessages] = useState([]);
+
+  useEffect(() => {
+    socket.on("receiveMessage", (data) => {
+      setMessages((prev) => [...prev, data]);
+    });
+    return () => socket.off("receiveMessage");
+  }, []);
+
+  const sendMessage = () => {
+    if (!name.trim() || !message.trim()) return;
+    const timestamp = new Date().toLocaleTimeString();
+    socket.emit("sendMessage", { name, message, time: timestamp });
+    setMessage("");
+  };
+
+  return (
+    <div style={styles.container}>
+      <h2>Real-Time Chat</h2>
+      <input
+        style={styles.input}
+        type="text"
+        placeholder="Your name..."
+        value={name}
+        onChange={(e) => setName(e.target.value)}
+      />
+      <div style={styles.chatBox}>
+        {messages.map((msg, i) => (
+          <div key={i}>
+            <b>{msg.name}</b> [{msg.time}]: {msg.message}
+          </div>
+        ))}
+      </div>
+      <div style={styles.bottom}>
+        <input
+          style={styles.msgInput}
+          type="text"
+          placeholder="Type your message..."
+          value={message}
+          onChange={(e) => setMessage(e.target.value)}
+        />
+        <button style={styles.button} onClick={sendMessage}>
+          Send
+        </button>
+      </div>
+    </div>
+  );
+}
+
+const styles = {
+  container: {
+    width: "400px",
+    margin: "50px auto",
+    border: "1px solid #ccc",
+    borderRadius: "8px",
+    padding: "20px",
+    fontFamily: "Arial",
+    textAlign: "center",
+  },
+  input: {
+    width: "100%",
+    padding: "8px",
+    marginBottom: "10px",
+  },
+  chatBox: {
+    height: "300px",
+    border: "1px solid #ddd",
+    borderRadius: "4px",
+    padding: "10px",
+    overflowY: "scroll",
+    marginBottom: "10px",
+    textAlign: "left",
+  },
+  bottom: {
+    display: "flex",
+    gap: "10px",
+  },
+  msgInput: {
+    flex: 1,
+    padding: "8px",
+  },
+  button: {
+    padding: "8px 16px",
+    backgroundColor: "#007bff",
+    color: "white",
+    border: "none",
+    borderRadius: "4px",
+    cursor: "pointer",
+  },
+};
+
+export default App;
